@@ -111,6 +111,21 @@ class TestDiscreteFourierTransform:
 
         assert np.allclose(spectral_power, expected)
 
+    def test_descending_coordinate_scales_with_absolute_step(self):
+        """dft scales by the size of the step, not its sign, for falling coords."""
+        rising = dc.Patch(
+            np.array([1.0, 2.0, 3.0, 4.0]),
+            {"time": [0.0, 1.0, 2.0, 3.0]},
+            ("time",),
+        )
+        falling = rising.sort_coords("time", reverse=True)
+        for patch in (rising, falling):
+            spectrum = patch.dft("time")
+            zero = spectrum.data[spectrum.get_array("ft_time") == 0]
+            assert np.allclose(zero, 10)
+            back = spectrum.idft("time")
+            assert np.allclose(np.sort(back.data), rising.data)
+
     def test_max_frequency(self, fft_sin_patch_time):
         """Ensure when sin wave is input max freq is correct."""
         assert "ft_time" in fft_sin_patch_time.dims

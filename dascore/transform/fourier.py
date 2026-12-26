@@ -308,7 +308,7 @@ def dft(
     )
     func = nft.rfftn if real is not None else nft.fftn
     # scale as explained above and in notes, then shift
-    scale_factor = np.prod(dxs)
+    scale_factor = np.prod(np.abs(dxs))
     fft_data = func(patch.data, axes=axes) * scale_factor
     shift_slice = slice(None) if real is None else slice(None, -1)
     data = nft.fftshift(fft_data, axes=axes[shift_slice])
@@ -457,7 +457,9 @@ def idft(patch: PatchType, dim: str | None | Sequence[str] = None) -> PatchType:
     )
     # now unshift data and undo scaling
     ax_slice = slice(None, -1) if real else slice(None)
-    scale_factor = np.prod([to_float(coords.coord_map[x].step) for x in new_dims])
+    scale_factor = np.prod(
+        [abs(to_float(coords.coord_map[x].step)) for x in new_dims]
+    )
     _preped = nft.ifftshift(patch.data / scale_factor, axes=axes[ax_slice])
     data = func(_preped, s=sizes, axes=axes)
     attrs = _get_idft_attrs(patch, dims, coords)
@@ -594,8 +596,7 @@ def stft(
     )
     func = stft.stft if not detrend else partial(stft.stft_detrend, detr="linear")
     # For compatibility with dft, we scale by step. See the DFT note for why.
-    coord_step = dc.to_float(coord.step)
-    new_data = func(patch.data, axis=axis) * coord_step
+    new_data = func(patch.data, axis=axis) * abs(dc.to_float(coord.step))
     # Get new coordinate manager
     cm = _get_stft_coords(patch, dim, axis, coord, stft, window)
     # Update attrs with metadata needed to invert stft
@@ -694,7 +695,9 @@ def istft(patch) -> PatchType:
     # Get coord manager and perform inverse transform.
     cm, coord = _get_istft_coord(patch.coords, frequency_axis, time_axis)
     data_untrimmed = stft.istft(
-        patch.data / dc.to_float(coord.step), t_axis=time_axis, f_axis=frequency_axis
+        patch.data / abs(dc.to_float(coord.step)),
+        t_axis=time_axis,
+        f_axis=frequency_axis,
     )
     # Trim data array to remove effect of padding.
     # Note: after ISTFT, `frequency_axis` now indexes the restored time axis.

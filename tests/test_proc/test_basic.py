@@ -589,6 +589,21 @@ class TestPad:
         out = random_patch.pad(time="correlate")
         assert out.shape[axis] == next_fast
 
+    def test_pad_descending_coordinate(self, random_patch):
+        """Ensure padding expands a falling coordinate in the same direction."""
+        length = len(random_patch.get_array("time"))
+        values = np.arange(length, dtype=float) * 0.1
+        patch = random_patch.update_coords(time=values).sort_coords(
+            "time", reverse=True
+        )
+        out = patch.pad(time=(2, 3), samples=True)
+        old = patch.get_array("time")
+        new = out.get_array("time")
+        step = patch.get_coord("time").step
+        assert np.allclose(new[2:-3], old)
+        assert np.allclose(new[:2], old[0] - (np.arange(2, 0, -1) * step))
+        assert np.allclose(new[-3:], old[-1] + (np.arange(1, 4) * step))
+
     def test_pad_no_expand(self, random_patch):
         """Ensure we can pad without expanding dimensions."""
         out = random_patch.pad(time=10, samples=True, expand_coords=False)

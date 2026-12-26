@@ -626,8 +626,12 @@ def pad(
     def _get_new_coord(coord, pad_tuple, expand_coords):
         """Get the new coordinate along the expanded axis."""
         if expand_coords and coord.evenly_sampled:
-            new_start = coord.min() - pad_tuple[0] * coord.step
-            new_end = coord.max() + (pad_tuple[1] + 1) * coord.step
+            if coord.step >= 0:
+                new_start = coord.min() - pad_tuple[0] * coord.step
+                new_end = coord.max() + (pad_tuple[1] + 1) * coord.step
+            else:
+                new_start = coord.max() - pad_tuple[0] * coord.step
+                new_end = coord.min() + (pad_tuple[1] + 1) * coord.step
             assert coord.evenly_sampled, "expand_coords requires evenly sampled."
             new_coord = get_coord(
                 start=new_start, stop=new_end, step=coord.step, units=coord.units
